@@ -1,6 +1,4 @@
 -- Bootstrap lazy.nvim
---
---
 
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
@@ -17,8 +15,6 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
     end
 end
 
-
-
 vim.opt.rtp:prepend(lazypath)
 
 -- Set leader keys before loading lazy.nvim
@@ -31,13 +27,21 @@ vim.keymap.set('n', '<leader>fj', function()
     require('oil').open()
 end, { desc = "Open oil.nvim file explorer" })
 
---[[
-vim.keymap.set("n", "<leader>yf", function()
-  require("yazi").open_yazi()
-end, { desc = "Open Yazi file manager" })
-]]--retarded
-
 --these are telescope keymaps
+
+vim.api.nvim_create_autocmd("BufReadPost", {
+  pattern = "*.md",
+  callback = function(ev)
+    vim.bo[ev.buf].filetype = "markdown"
+  end,
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "telekasten",
+  callback = function()
+    vim.bo.filetype = "markdown"
+  end,
+})
 
 vim.api.nvim_set_keymap("n", "<leader>fs", "<cmd>lua require('telescope.builtin').live_grep()<CR>", { desc = "Find string in cwd" })
 
@@ -47,7 +51,6 @@ vim.api.nvim_set_keymap("n", "<leader>fr", "<cmd>Telescope oldfiles<cr>", { desc
 -- Keymap for finding string under cursor
 vim.api.nvim_set_keymap("n", "<leader>fc", "<cmd>Telescope grep_string<cr>", { desc = "Find string under cursor in cwd" })
 
-
 vim.keymap.set("n", "<leader>nh", ":nohl<CR>")
 vim.keymap.set("n", "<leader>sv", "<C-w>v")  -- Split window vertically
 vim.keymap.set("n", "<leader>sh", "<C-w>s")  -- Split window horizontally
@@ -55,7 +58,6 @@ vim.keymap.set("n", "<leader>se", "<C-w>=")  -- Make windows equal
 vim.keymap.set("n", "<leader>sx", "<cmd>close<CR>")  -- Close window
 vim.keymap.set("n", "<leader>w", ":write<CR>")
 vim.keymap.set("n", "<leader>fc", ":Telescope colorscheme<CR>")
-
 
 --tabs are retarded to work with, sorry
 vim.keymap.set("n", "<leader>to", "<cmd>tabnew<CR>") -- new tab
@@ -67,6 +69,10 @@ vim.keymap.set("n", "<leader>tp", "<cmd>tabp<CR>") -- previous tab
 vim.keymap.set('n', "<leader>td", ":Td<CR>", {silent = true})
 vim.keymap.set("n", "<leader>tl", "<cmd>TodoLocList<CR>", { desc = "Todo: Location List" })
 vim.keymap.set("n", "<leader>tf", "<cmd>TodoTelescope<CR>", { desc = "Todo: Telescope Search" })
+
+
+--telekasten
+vim.keymap.set("n", "<leader>z", "<cmd>Telekasten panel<CR>", { desc = "Telekasten panel"})
 
 vim.keymap.set('n', 's', '<Nop>')
 vim.keymap.set('x', 's', '<Nop>')
@@ -119,6 +125,7 @@ require("lazy").setup({
 		["<C-j>"] = false,
 		["<C-k>"] = false,
 		["<C-l>"] = false,
+		["<C-c>"] = "noop",
 	    },
 	},
 	-- Optional dependencies
@@ -129,17 +136,25 @@ require("lazy").setup({
     },
 
     {
-	'echasnovski/mini.files',
+	"echasnovski/mini.files",
 	version = false,
 	config = function()
 	    local MiniFiles = require("mini.files")
+
 	    vim.keymap.set("n", "<leader>fm", function()
-		MiniFiles.open(vim.api.nvim_buf_get_name(0), false)
-		MiniFiles.reveal_cwd()
-	    end, { desc = "Open mini.files to cwd" })
+		local path = vim.api.nvim_buf_get_name(0)
+
+		-- fallback to cwd if buffer has no real file path
+		if path == "" then
+		    path = vim.fn.getcwd()
+		else
+		    path = vim.fn.fnamemodify(path, ":p:h")
+		end
+
+		MiniFiles.open(path, true)
+	    end, { desc = "Open mini.files at current file directory" })
 	end,
     },
-
 
     {
 	'echasnovski/mini.trailspace',
@@ -162,9 +177,24 @@ require("lazy").setup({
 	end,
     },
 
+    {
+	'renerocksai/telekasten.nvim',
+	dependencies = {'nvim-telescope/telescope.nvim', "renerocksai/calendar-vim", },
 
-
-
+	config = function()
+	    require('telekasten').setup({
+		home = vim.fn.expand("/home/igorl/notes/vault"),
+		dailies = vim.fn.expand("/home/igorl/notes/vault/daily"),
+		weeklies = vim.fn.expand("/home/igorl/notes/vault/weekly"),
+		yearlies = vim.fn.expand("/home/igorl/notes/vault/yearly"),
+		templates = vim.fn.expand("/home/igorl/notes/vault/templates"),
+		template_new_daily = "templates/daily.md",
+		template_new_weekly = "templates/weekly.md",
+		preview = true,
+		render_markdown = true,
+	    })
+	end,
+    },
 
     {
 	'nvim-lualine/lualine.nvim',
@@ -244,7 +274,7 @@ require("lazy").setup({
 
     {
 	"rebelot/kanagawa.nvim",
-	lazy = false,
+	lazy = true,
 	config = function()
 	    -- Set Kanagawa as the default colorscheme
 	    vim.cmd("colorscheme kanagawa-dragon")
@@ -255,13 +285,13 @@ require("lazy").setup({
 
     {
 	"thesimonho/kanagawa-paper.nvim",
-	lazy = false,
+	lazy = true,
 	priority = 1000,
 	opts = {},
     },
     {
 	"webhooked/kanso.nvim",
-	lazy = false,
+	lazy = true,
 	priority = 1000,
     },
 
@@ -280,14 +310,14 @@ require("lazy").setup({
   "slugbyte/lackluster.nvim",
   lazy = false,
   priority = 1000,
-  --[[ config = function()
+  config = function()
     require("lackluster").setup({
       tweak_color = {
         lack = "#6a1b1a",       -- very dark gray (not pure black)
         luster = "#f8f8f8",     -- off-white
-        orange = "#554444",     -- deep gray
+        orange = "#555555",     -- deep gray
         yellow = "#666666",     -- medium gray
-        green = "#aaaaaa",      -- light gray
+        green = "#dddddd",      -- light gray
         blue = "#e53935",       -- strong red
         red = "#b71c1c",        -- darker red
       },
@@ -305,7 +335,7 @@ require("lazy").setup({
     })
 
     vim.cmd.colorscheme("lackluster")
-  end,]]
+  end,
 },
 
     {
@@ -363,19 +393,65 @@ require("lazy").setup({
     },
     {
 	"folke/tokyonight.nvim",
-	lazy = false,
+	lazy = true,
 	priority = 1000,
 	opts = {},
     },
+
     { "rktjmp/lush.nvim", },
+
+
+    --[[ {
+	"MeanderingProgrammer/render-markdown.nvim",
+	event = { "BufReadPost", "BufNewFile" },
+	dependencies = {
+	    "nvim-treesitter/nvim-treesitter",
+	    "nvim-mini/mini.nvim",
+	},
+	opts = {
+	    completions = {
+		lsp = { enabled = true },
+	    },
+	},
+    }, ]]
+
+    {
+	"iamcco/markdown-preview.nvim",
+	ft = { "markdown" },
+	build = function()
+	    vim.fn["mkdp#util#install"]()
+	end,
+    },
+
+    {
+	"NvChad/nvim-colorizer.lua",
+	config = function()
+	    require("colorizer").setup({
+		filetypes = { "*" }, -- enable for all filetypes
+		user_default_options = {
+		    names = false,      -- don't highlight "blue", "red", etc
+		    css = true,         -- enable parsing of CSS colors
+		    css_fn = true,      -- enable parsing of rgb(), hsl() etc
+		    mode = "background",
+		    tailwind = true,
+		    always_update = true,
+		},
+		buftypes = {},
+	    })
+
+	    -- remove highlights in comments & strings
+	    vim.cmd [[
+	    highlight! link ColorizerComment NONE
+	    highlight! link ColorizerString NONE
+	    ]]
+	end,
+    },
 
     -- {import = 'plugins.options'},
     {import = 'plugins.tmux'},
     {import = 'plugins.undotree'},
     {import = 'plugins.harpoon'},
     {import = 'plugins.cmp'},
-
-
 })
 
 -- Store the active colorscheme name

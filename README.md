@@ -1,3 +1,1 @@
 # nvim-config
-
-6
