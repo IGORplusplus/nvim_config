@@ -43,6 +43,7 @@ vim.api.nvim_create_autocmd("FileType", {
   end,
 })
 
+
 vim.api.nvim_set_keymap("n", "<leader>fs", "<cmd>lua require('telescope.builtin').live_grep()<CR>", { desc = "Find string in cwd" })
 
 vim.api.nvim_set_keymap("n", "<leader>ff", "<cmd>Telescope find_files<cr>", { desc = "Fuzzy find files in cwd" })
@@ -250,19 +251,6 @@ require("lazy").setup({
 	},
     },
 
-
-    { 'williamboman/mason.nvim', config = function() require('plugins.mason') end },
-
-    -- mason-lspconfig setup second
-    { 'williamboman/mason-lspconfig.nvim', config = function() require('plugins.mason_lspconfig') end   },
-
-    -- nvim-lspconfig setup third
-    { 'neovim/nvim-lspconfig',
-	dependencies = { 'saghen/blink.cmp',},
-	config = function() require('plugins.lsp')
-	end
-    },
-
     {
 	"nvimtools/none-ls.nvim",
 	dependencies = { "williamboman/mason.nvim" },
@@ -452,6 +440,7 @@ require("lazy").setup({
     {import = 'plugins.undotree'},
     {import = 'plugins.harpoon'},
     {import = 'plugins.cmp'},
+    {import = 'plugins.mason_lspconfig'},
 })
 
 -- Store the active colorscheme name
